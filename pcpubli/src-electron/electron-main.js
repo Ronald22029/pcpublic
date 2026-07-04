@@ -64,6 +64,7 @@ function createWindow () {
     skipTaskbar: true,        // Ocultar siempre de la barra de tareas (solo visible en el tray)
     webPreferences: {
       contextIsolation: true,
+      webSecurity: false,
       // More info: https://v2.quasar.dev/quasar-cli-vite/developing-electron-apps/electron-preload-script
       preload: path.resolve(__dirname, process.env.QUASAR_ELECTRON_PRELOAD)
     }
@@ -199,8 +200,6 @@ app.whenReady().then(() => {
     return false
   })
 
-  // ===== IPC: LIMPIAR archivos que ya no están en la playlist activa =====
-  // Recibe un array de file_ids activos (rutas como 'publicidad/foto.png'), borra todo lo demás
   ipcMain.handle('media:cleanup', (event, activeFileIds) => {
     if (!fs.existsSync(mediaDir)) return []
     const files = fs.readdirSync(mediaDir)
@@ -211,9 +210,13 @@ app.whenReady().then(() => {
 
     for (const file of files) {
       if (!activeFileNames.includes(file)) {
-        fs.unlinkSync(path.join(mediaDir, file))
-        deleted.push(file)
-        console.log(`[Media] Limpieza: eliminado ${file}`)
+        try {
+          fs.unlinkSync(path.join(mediaDir, file))
+          deleted.push(file)
+          console.log(`[Media] Limpieza: eliminado ${file}`)
+        } catch (error) {
+          console.warn(`[Media] No se pudo eliminar ${file} porque está en uso o bloqueado:`, error.message)
+        }
       }
     }
     return deleted

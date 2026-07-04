@@ -263,7 +263,7 @@ const clientData = ref({
   tipoDocumento: '',
   visible: false
 })
-const showThankYouAnim = ref(false)
+const showThanks = ref(false)
 const isDownloading = ref(false)
 
 // Reloj y Socket
